@@ -11,8 +11,8 @@ const RANKS = ['铁牌', '铜牌', '银牌', '金牌'];
 const TASKS = [
   { id: 'wideshot', name: '静态点击', en: '静止目标点击', desc: '在分散的静止目标之间快速移动并点击。', ref:BENCHMARKS.wideshot },
   { id: 'angleshot', name: '动态点击', en: '移动目标点击', desc: '快速瞄准并点击短暂出现的移动目标。', ref:BENCHMARKS.angleshot },
-  { id: 'verttrack', name: '精细追踪', en: '垂直移动追踪', desc: '跟随沿固定路径移动的小型目标。', ref:BENCHMARKS.verttrack },
-  { id: 'jettrack', name: '反应追踪', en: '快速变向追踪', desc: '跟随快速变向的移动目标，尽量保持准星覆盖。', ref:BENCHMARKS.jettrack },
+  { id: 'verttrack', name: '精细追踪', en: '平稳纵向追踪', desc: '跟随较大的目标平稳上下移动，练习细微修正。', ref:BENCHMARKS.verttrack },
+  { id: 'jettrack', name: '反应追踪', en: '多向变速追踪', desc: '跟随目标横纵移动并频繁变向，练习快速修正。', ref:BENCHMARKS.jettrack },
   { id: 'pokeswitch', name: '快速切换', en: '连续目标切换', desc: '在多个分散目标之间快速切换并命中。', ref:BENCHMARKS.pokeswitch },
   { id: 'boltswitch', name: '闪避切换', en: '移动目标切换', desc: '在移动干扰下识别当前目标并快速切换。', ref:BENCHMARKS.boltswitch }
 ];
@@ -70,8 +70,8 @@ function taskGuide(task) {
   const guides = {
     angleshot: { steps: ['目标会在测试区不同位置短暂出现。', '看到目标后尽快点击；每次命中后目标会换位。', '共 12 次机会，记录命中、误点和命中速度。'], sample: '<div class="guide-sample"><span class="guide-target"></span><span>快速点击出现的目标</span></div>', control: '鼠标左键' },
     wideshot: { steps: ['目标会随机出现在测试区不同位置。', '移动鼠标并点击目标；命中后出现下一个目标。', '共 12 个目标，尽量兼顾速度和准确。'], sample: '<div class="guide-sample"><span class="guide-target"></span><span>静止目标 · 快速移动</span></div>', control: '鼠标左键' },
-    verttrack: { steps: ['目标会沿垂直方向持续移动。', '移动鼠标，让准星尽量与目标重合。', '测试共 12 秒，报告显示目标覆盖率。'], sample: '<div class="guide-sample"><span class="guide-track-target"></span><span class="guide-cross">＋</span><span>跟随移动目标</span></div>', control: '移动鼠标' },
-    jettrack: { steps: ['目标会快速变向移动。', '移动鼠标持续跟随，尽量让准星保持覆盖。', '测试共 12 秒，报告显示目标覆盖率。'], sample: '<div class="guide-sample"><span class="guide-track-target"></span><span class="guide-cross">＋</span><span>及时跟随变向</span></div>', control: '移动鼠标' },
+    verttrack: { steps: ['目标在中间区域平稳上下移动，横向摆动较小。', '提前观察方向，移动鼠标让准星保持在目标附近。', '测试共 12 秒，报告显示目标覆盖率。'], sample: '<div class="guide-sample"><span class="guide-track-target"></span><span class="guide-cross">＋</span><span>平稳跟随上下移动</span></div>', control: '移动鼠标' },
+    jettrack: { steps: ['目标会横向和纵向同时移动，并频繁改变方向。', '不要只预判固定路线，持续观察并跟随目标。', '测试共 12 秒，报告显示目标覆盖率。'], sample: '<div class="guide-sample"><span class="guide-track-target"></span><span class="guide-cross">＋</span><span>及时跟随多向变速</span></div>', control: '移动鼠标' },
     pokeswitch: { steps: ['三个圆点中，带青色双圈的是当前目标。', '只点击当前高亮目标；命中后高亮会切换。', '共 12 次切换，点错目标会记录错误。'], sample: '<div class="guide-mapping"><span class="switch-target active" style="position:relative;left:auto;top:auto;transform:none">1</span><span>当前目标</span><span class="switch-target" style="position:relative;left:auto;top:auto;transform:none">2</span><span>其他目标</span></div>', control: '鼠标左键' },
     boltswitch: { steps: ['目标会在多个位置之间快速切换。', '识别青色双圈当前目标并点击；其他目标不要点。', '共 12 次切换，记录命中率和错误次数。'], sample: '<div class="guide-mapping"><span class="switch-target active" style="position:relative;left:auto;top:auto;transform:none">1</span><span>只点高亮目标</span></div>', control: '鼠标左键' }
   };
@@ -198,18 +198,22 @@ function runTap(done, dynamic = false) {
   next();
 }
 function runTrack(done, reactive = false) {
-  const stage = el('stage'); const center = stageCenter(''); const target = document.createElement('div'); target.className = 'target-dot'; target.style.width = '20px'; target.style.height = '20px'; center.append(target);
+  const stage = el('stage'); const center = stageCenter(''); const target = document.createElement('div'); target.className = 'target-dot'; const targetSize = reactive ? 40 : 32; const tolerance = reactive ? 31 : 25; target.style.width = `${targetSize}px`; target.style.height = `${targetSize}px`; center.append(target);
   let pointer = null, covered = 0, samples = 0, running = true; const start = performance.now(); const duration = 12000;
   setRound('12 秒');
   stage.onpointermove = e => { const rect = stage.getBoundingClientRect(); pointer = { x: e.clientX - rect.left, y: e.clientY - rect.top }; };
   const tick = now => {
     if (!running) return;
     const elapsed = now - start; const rect = stage.getBoundingClientRect();
-    const x = reactive ? rect.width * (.5 + .34 * Math.cos(elapsed / 360) * Math.sin(elapsed / 510)) : rect.width * (.5 + .22 * Math.sin(elapsed / 270));
-    const y = reactive ? rect.height * (.5 + .34 * Math.sin(elapsed / 430)) : rect.height * (.5 + .34 * Math.sin(elapsed / 430));
+    const x = reactive
+      ? rect.width * (.5 + .34 * Math.sin(elapsed / 450) + .09 * Math.sin(elapsed / 150))
+      : rect.width * (.5 + .05 * Math.sin(elapsed / 650));
+    const y = reactive
+      ? rect.height * (.5 + .30 * Math.cos(elapsed / 390) + .10 * Math.sin(elapsed / 130))
+      : rect.height * (.5 + .30 * Math.sin(elapsed / 850));
     target.style.left = `${x}px`; target.style.top = `${y}px`;
     samples++;
-    if (pointer && Math.hypot(pointer.x-x, pointer.y-y) <= 17) covered++;
+    if (pointer && Math.hypot(pointer.x-x, pointer.y-y) <= tolerance) covered++;
     const remain = Math.max(0, (duration - elapsed) / 1000); setRound(`${remain.toFixed(1)} 秒`);
     if (elapsed >= duration) { running = false; stage.onpointermove = null; const coverage = samples ? covered / samples : 0; done({ covered, samples, coverage, effectiveSeconds: duration / 1000 }); return; }
     const id = requestAnimationFrame(tick); state.timers.push(id);
@@ -270,7 +274,7 @@ function resultFor(key) { return state.results[key] || {}; }
 function qualityAnchors(id) {
   return {
     wideshot:[35,55,73,96], angleshot:[45,65,80,99],
-    verttrack:[30,48,65,85], jettrack:[25,40,58,78],
+    verttrack:[35,55,72,90], jettrack:[25,40,58,78],
     pokeswitch:[40,60,78,95], boltswitch:[42,62,80,97]
   }[id];
 }
